@@ -347,9 +347,7 @@ export function buildSoup(scene, camera) {
     rippleIdx = (rippleIdx + 1) % 6;
   }
 
-  // ----- spoon: held from the side, hand anchored at the bottom of the view -----
-  // (the spoon group is parented to the camera by main.js so the hand stays
-  //  pinned near the bottom edge while the scoop tracks the aim point)
+  // ----- spoon: natural shape, gripped at a fixed offset; the sleeve is the arm -----
   const spoon = new THREE.Group();
   // satin steel: mirror chrome under the pendant spot blooms into a white ball
   const matSpoon = new THREE.MeshStandardMaterial({
@@ -357,6 +355,12 @@ export function buildSoup(scene, camera) {
   });
   const matSkin = new THREE.MeshStandardMaterial({ color: 0xd9a886, roughness: 0.6 });
   const matSleeve = new THREE.MeshStandardMaterial({ color: 0x2f8d7d, roughness: 0.6 });
+
+  // scoop -> fist offset in camera space: fixed grip, so the spoon keeps its shape
+  const GRIP = new THREE.Vector3(0.16, -0.135, 0.42);
+  const gripQ = new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0), GRIP.clone().normalize()
+  );
 
   const scoop = new THREE.Mesh(
     new THREE.SphereGeometry(0.05, 20, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
@@ -375,28 +379,34 @@ export function buildSoup(scene, camera) {
   );
   scoopBroth.scale.set(1.05, 0.9, 1);
   scoopBroth.position.z = 0.002;
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.08, 8), matSpoon);
-  neck.position.y = -0.05;
-  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.45, 4, 10), matSpoon);
-  handle.castShadow = true;
-  // stylized hand gripping the handle; the arm runs off the bottom of the view.
-  // The hand stays pinned to the camera-space anchor; the handle telescopes
-  // to keep the grip connected wherever the scoop travels.
-  const fist = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), matSkin);
-  fist.scale.set(1.15, 0.95, 1);
-  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, 0.11, 10), matSleeve);
-  spoon.add(scoop, scoopRim, scoopBroth, neck, handle, fist, cuff);
-  spoon.visible = false;
 
-  const HAND_CAM = new THREE.Vector3(0.06, -0.18, -0.45); // hand anchor, camera space
-  spoon.position.copy(HAND_CAM);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.07, 8), matSpoon);
+  neck.position.copy(GRIP).multiplyScalar(0.12);
+  neck.quaternion.copy(gripQ);
+  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.33, 4, 10), matSpoon);
+  handle.position.copy(GRIP).multiplyScalar(0.48);
+  handle.quaternion.copy(gripQ);
+  handle.castShadow = true;
+  const fist = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), matSkin);
+  fist.scale.set(1.15, 0.95, 1);
+  fist.position.copy(GRIP).multiplyScalar(0.95);
+  fist.quaternion.copy(gripQ);
+  spoon.add(scoop, scoopRim, scoopBroth, neck, handle, fist);
+  spoon.visible = false;
+  camera.add(spoon); // first-person: spoon lives in camera space
+
+  // the arm: sleeve reaching up from off-screen bottom to the fist
+  const SLEEVE_FROM = new THREE.Vector3(0.45, -0.85, -0.35);
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.052, 1, 10), matSleeve);
+  sleeve.visible = false;
+  camera.add(sleeve);
+
   const UP_CAM = new THREE.Vector3(0, 1, 0);
   const _aimCam = new THREE.Vector3();
   const _dir = new THREE.Vector3();
-  const _xb = new THREE.Vector3();
-  const _zb = new THREE.Vector3();
-  const _basis = new THREE.Matrix4();
+  const _sleeveTo = new THREE.Vector3();
   const spoonWorldHit = new THREE.Vector3();
+  spoon.position.copy(GRIP);
   let spoonVisible = false;
   let dipT = -1;
 
@@ -603,26 +613,25 @@ export function buildSoup(scene, camera) {
       }
     }
 
-    // spoon: follow the aim in camera space, handle pointing at the hand anchor
+    // spoon tracks the aim in camera space; the sleeve arm extends to the fist
     if (spoonVisible) {
       _aimCam.copy(spoonWorldHit);
       camera.worldToLocal(_aimCam);
-      // hover just above the rim so the handle clears the bowl, dip down to scoop
-      const dip = dipT >= 0 ? -0.16 * Math.sin(Math.PI * Math.min(dipT / 0.3, 1)) : 0;
+      const dipK = dipT >= 0 ? Math.sin(Math.PI * Math.min(dipT / 0.3, 1)) : 0;
       if (dipT >= 0) { dipT += dt; if (dipT > 0.32) dipT = -1; }
-      _aimCam.y += 0.14 + dip;
+      // hover above the rim, then plunge along world-down (camera-space approx)
+      _aimCam.y += 0.12 - dipK * 0.064;
+      _aimCam.z -= dipK * 0.029;
       spoon.position.lerp(_aimCam, 1 - Math.exp(-16 * dt));
-      _dir.subVectors(_aimCam, HAND_CAM).normalize();
-      _xb.crossVectors(_dir, UP_CAM).normalize();
-      _zb.crossVectors(_xb, _dir);
-      _basis.makeBasis(_xb, _dir, _zb);
-      spoon.quaternion.setFromRotationMatrix(_basis);
-      // telescope the handle so the grip lands on the fixed hand anchor
-      const L = Math.max(0.35, _aimCam.distanceTo(HAND_CAM) - 0.05);
-      fist.position.y = -L;
-      cuff.position.y = -L - 0.08;
-      handle.scale.y = Math.max(0.25, (L - 0.06) / 0.478);
-      handle.position.y = -L / 2 - 0.02;
+      _sleeveTo.copy(spoon.position).addScaledVector(GRIP, 0.82);
+      _dir.subVectors(_sleeveTo, SLEEVE_FROM);
+      const len = _dir.length();
+      sleeve.visible = true;
+      sleeve.position.copy(SLEEVE_FROM).addScaledVector(_dir, 0.5);
+      sleeve.quaternion.setFromUnitVectors(UP_CAM, _dir.normalize());
+      sleeve.scale.set(1, len, 1);
+    } else {
+      sleeve.visible = false;
     }
 
     // steam

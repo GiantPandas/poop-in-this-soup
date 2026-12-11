@@ -168,8 +168,7 @@ async function waitForFonts() {
   // ----- world ---------------------------------------------------------------
   const diner = buildDiner(scene);
   const soup = buildSoup(scene, camera);
-  scene.add(camera); // the spoon is parented to the camera (first-person hand)
-  camera.add(soup.spoon);
+  scene.add(camera); // the spoon + sleeve are parented to the camera (first-person)
 
   // ----- post-processing -------------------------------------------------------
   const composer = new EffectComposer(renderer);
