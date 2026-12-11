@@ -8,6 +8,10 @@ Built with [three.js](https://threejs.org), post-processed bloom, Web-Audio-synt
 sound effects, and the track *Blue Ridge Breakdown* as background music.
 Inspired by the song lyrics in [`PoopInSoupLyrics.txt`](PoopInSoupLyrics.txt).
 
+## Play it live
+
+**<https://giantpandas.github.io/poop-in-this-soup/>** — hosted on GitHub Pages.
+
 ## Run it
 
 The project is plain static files — any static server works:
