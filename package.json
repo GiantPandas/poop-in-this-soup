@@ -1,0 +1,10 @@
+{
+  "name": "poop-in-this-soup",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A 3D diner soup-eating game built with three.js. Avoid the poop!",
+  "scripts": {
+    "start": "python -m http.server 8080"
+  }
+}

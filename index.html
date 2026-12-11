@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Poop in this Soup? — The Blue Ridge Diner</title>
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- ======================= HUD ======================= -->
+  <div id="hud" class="hidden">
+    <div id="hudLeft" class="hudPanel">
+      <div class="hudLabel">SCORE</div>
+      <div id="score">0</div>
+      <div id="bestLine">BEST 0</div>
+    </div>
+    <div id="hudCenter" class="hudPanel">
+      <div class="hudLabel">TIME</div>
+      <div id="timer">90</div>
+    </div>
+    <div id="hudRight">
+      <div id="comboChip" class="hidden">COMBO ×2</div>
+      <button id="muteBtn" title="Mute (M)">🔊</button>
+    </div>
+    <div id="gagWrap" class="hudPanel">
+      <div class="hudLabel">STOMACH</div>
+      <div id="gagBar"><div id="gagFill"></div></div>
+    </div>
+  </div>
+
+  <div id="popupLayer"></div>
+  <div id="gagFlash"></div>
+
+  <!-- ======================= TITLE ======================= -->
+  <div id="titleScreen">
+    <div class="panel">
+      <div class="overline">WELCOME TO THE BLUE RIDGE DINER</div>
+      <h1 class="neonTitle">POOP IN<br>THIS SOUP?</h1>
+      <p class="tagline">
+        A 90-second soup-eating dare. Scoop up the good stuff before the clock runs out —
+        and avoid the… mystery chunks. They're not meat. They're not <i>anything</i> good.
+      </p>
+      <ul class="howto">
+        <li>🥕 veggies <b>+10</b> &nbsp;·&nbsp; 🍖 meat <b>+25</b> &nbsp;·&nbsp; 🦴 meat on the bone <b>+50</b></li>
+        <li>💩 poop = <b>−50</b> and a heaping gag — fill your stomach meter and you're done</li>
+        <li>🔥 chain good scoops for a combo multiplier (up to ×5)</li>
+        <li>🖱️ move to aim the spoon · click to scoop</li>
+      </ul>
+      <button id="startBtn">START EATING</button>
+      <p class="lyricQuote">“Is there poop in this soup? I don't know what to do…”</p>
+      <p class="credit">♪ background music: <i>Blue Ridge Breakdown</i> — sound on 🔊</p>
+    </div>
+  </div>
+
+  <!-- ======================= GAME OVER ======================= -->
+  <div id="gameoverScreen" class="hidden">
+    <div class="panel">
+      <h2 id="goTitle">TIME'S UP!</h2>
+      <div id="newBest" class="hidden">★ NEW BEST ★</div>
+      <div class="hudLabel">FINAL SCORE</div>
+      <div id="goScore">0</div>
+      <div id="goStats"></div>
+      <blockquote id="goLyric"></blockquote>
+      <button id="againBtn">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+  <div id="webglError" class="hidden">
+    Sorry — this browser couldn't start WebGL, so the diner stays closed tonight. 😔
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
