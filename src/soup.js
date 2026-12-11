@@ -242,6 +242,7 @@ void main() {
 const SOUP_FRAG = /* glsl */`
 uniform float uTime;
 uniform float uRadius;
+uniform vec3 uSpoon; // xz = aim point on the broth, z-comp = shadow strength
 varying vec3 vPos;
 varying float vWave;
 
@@ -289,6 +290,10 @@ void main() {
 
   col = mix(col, col * 0.55, smoothstep(0.88, 1.0, r));
 
+  // soft drop-shadow hint: where the spoon will land
+  float sd = distance(vPos.xz, uSpoon.xy);
+  col *= 1.0 - uSpoon.z * 0.55 * (1.0 - smoothstep(0.03, 0.11, sd));
+
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -331,6 +336,7 @@ export function buildSoup(scene, camera) {
     uTime: { value: 0 },
     uRipples: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -100, 0)) },
     uRadius: { value: LAYOUT.soupRadius },
+    uSpoon: { value: new THREE.Vector3(0, 0, 0) },
   };
   const soupMesh = new THREE.Mesh(soupGeo, new THREE.ShaderMaterial({
     uniforms: soupUniforms,
@@ -356,8 +362,9 @@ export function buildSoup(scene, camera) {
   const matSkin = new THREE.MeshStandardMaterial({ color: 0xd9a886, roughness: 0.6 });
   const matSleeve = new THREE.MeshStandardMaterial({ color: 0x2f8d7d, roughness: 0.6 });
 
-  // scoop -> fist offset in camera space: fixed grip, so the spoon keeps its shape
-  const GRIP = new THREE.Vector3(0.16, -0.135, 0.42);
+  // scoop -> fist offset in camera space: the hand floats to the RIGHT of the bowl
+  // (clear of the rim), with the sleeve arm reaching in from the right edge
+  const GRIP = new THREE.Vector3(0.55, 0.05, 0.15);
   const gripQ = new THREE.Quaternion().setFromUnitVectors(
     new THREE.Vector3(0, 1, 0), GRIP.clone().normalize()
   );
@@ -383,8 +390,8 @@ export function buildSoup(scene, camera) {
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.07, 8), matSpoon);
   neck.position.copy(GRIP).multiplyScalar(0.12);
   neck.quaternion.copy(gripQ);
-  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.33, 4, 10), matSpoon);
-  handle.position.copy(GRIP).multiplyScalar(0.48);
+  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.42, 4, 10), matSpoon);
+  handle.position.copy(GRIP).multiplyScalar(0.5);
   handle.quaternion.copy(gripQ);
   handle.castShadow = true;
   const fist = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), matSkin);
@@ -395,8 +402,8 @@ export function buildSoup(scene, camera) {
   spoon.visible = false;
   camera.add(spoon); // first-person: spoon lives in camera space
 
-  // the arm: sleeve reaching up from off-screen bottom to the fist
-  const SLEEVE_FROM = new THREE.Vector3(0.45, -0.85, -0.35);
+  // the arm: sleeve reaching in from off-screen right to the floating fist
+  const SLEEVE_FROM = new THREE.Vector3(1.25, 0.02, -0.5);
   const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.052, 1, 10), matSleeve);
   sleeve.visible = false;
   camera.add(sleeve);
@@ -405,6 +412,7 @@ export function buildSoup(scene, camera) {
   const _aimCam = new THREE.Vector3();
   const _dir = new THREE.Vector3();
   const _sleeveTo = new THREE.Vector3();
+  const _sh = new THREE.Vector3();
   const spoonWorldHit = new THREE.Vector3();
   spoon.position.copy(GRIP);
   let spoonVisible = false;
@@ -620,7 +628,7 @@ export function buildSoup(scene, camera) {
       const dipK = dipT >= 0 ? Math.sin(Math.PI * Math.min(dipT / 0.3, 1)) : 0;
       if (dipT >= 0) { dipT += dt; if (dipT > 0.32) dipT = -1; }
       // hover above the rim, then plunge along world-down (camera-space approx)
-      _aimCam.y += 0.12 - dipK * 0.064;
+      _aimCam.y += 0.14 - dipK * 0.064;
       _aimCam.z -= dipK * 0.029;
       spoon.position.lerp(_aimCam, 1 - Math.exp(-16 * dt));
       _sleeveTo.copy(spoon.position).addScaledVector(GRIP, 0.82);
@@ -633,6 +641,14 @@ export function buildSoup(scene, camera) {
     } else {
       sleeve.visible = false;
     }
+
+    // drop-shadow hint on the broth under the spoon
+    _sh.copy(spoonWorldHit);
+    group.worldToLocal(_sh);
+    soupUniforms.uSpoon.value.set(
+      _sh.x, _sh.z,
+      THREE.MathUtils.damp(soupUniforms.uSpoon.value.z, spoonVisible ? 1 : 0, 12, dt)
+    );
 
     // steam
     for (let i = 0; i < STEAM_N; i++) {
