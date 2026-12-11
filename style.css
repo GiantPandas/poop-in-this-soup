@@ -155,6 +155,51 @@ body.playing #scene { cursor: none; }
 #gagWrap.danger #gagFill { animation: pulse 0.35s infinite alternate; }
 #gagWrap.danger .hudLabel { color: #ff5468; }
 
+/* ============================ gag splatter + sick vignette ============================ */
+#splatLayer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+  overflow: hidden;
+}
+
+.splat {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(0.1);
+  border-radius: 45% 55% 60% 40% / 50% 45% 55% 50%;
+  background: radial-gradient(circle at 35% 35%,
+    rgba(158, 205, 62, 0.8) 0%,
+    rgba(96, 145, 32, 0.55) 50%,
+    rgba(62, 100, 20, 0) 76%);
+  animation: splatIn 1.3s ease-out forwards;
+}
+
+.splat.drip { border-radius: 50% 50% 60% 40% / 30% 30% 70% 70%; }
+
+@keyframes splatIn {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.1); }
+  15%  { opacity: 0.95; transform: translate(-50%, -50%) scale(1.18); }
+  45%  { opacity: 0.85; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.06); }
+}
+
+#sickVignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0) 38%, rgba(96, 150, 30, 0.55) 100%);
+  transition: opacity 0.5s ease;
+  animation: sickBreathe 2.4s ease-in-out infinite;
+}
+
+@keyframes sickBreathe {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.05); }
+}
+
 /* ============================ popups ============================ */
 #popupLayer {
   position: fixed;

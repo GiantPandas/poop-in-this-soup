@@ -43,7 +43,7 @@ Then open <http://localhost:8080> in Chrome / Edge / Firefox.
 - Chain good scoops for a **combo multiplier** (up to ×5). Poop resets it.
 - Every poop fills your **stomach meter**; fill it completely and you gag yourself out
   of the round early.
-- 90 seconds on the clock. Beat your best score (saved in `localStorage`).
+- 30 seconds on the clock. Beat your best score (saved in `localStorage`).
 
 ## What's in the scene
 
@@ -52,11 +52,12 @@ Then open <http://localhost:8080> in Chrome / Edge / Firefox.
   chrome counter with vinyl stools, coffee machine, pie case, color-cycling jukebox,
   flickering `SOUP` / `EAT` neon signs, pendant lamps, spinning ceiling fan, booths.
 - **The bowl:** lathe-built ceramic bowl, animated broth shader (simmering fbm swirls,
-  oil glints, scoop ripples), rising steam, floating & bobbing ingredients, and a fly
-  that insists on buzzing around whichever poop is in the bowl.
+  oil glints, scoop ripples), rising steam, floating & bobbing ingredients, iceberg-style
+  poop lurking just under the surface (watch for the tip and the stain it leaves in the
+  broth), and a fly that insists on buzzing around whichever poop is in the bowl.
 - **Feel:** ACES tone mapping + UnrealBloom, soft shadows, camera parallax & breathing,
-  screen shake and a green flash when you gag, score popups, synthesized SFX
-  (slurp, gulp, chomp, retch, combo dings, countdown beeps).
+  screen shake, vomit splatter on the visor and a sickly breathing vignette when you gag,
+  score popups, synthesized SFX (slurp, gulp, chomp, double retch, combo dings, countdown).
 
 ## Project layout
 

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { VEG_WEIGHTS } from './soup.js';
 
-const ROUND_TIME = 90;          // seconds per round
+const ROUND_TIME = 30;          // seconds per round
 const TARGET_POP = 16;          // ingredients floating at once
 const MAX_POOP = 5;             // never more than this on screen
 const NAUSEA_PER_POOP = 26;     // how much one poop fills the gag meter
@@ -11,6 +11,8 @@ const NAUSEA_DECAY = 3.2;       // per second
 const SCOOP_COOLDOWN = 0.22;    // seconds between scoops
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const GROSS_WORDS = ['YUCK!', 'BLEHH!', 'BLEURGH!', 'ARGH!', 'EW!!', 'PTOOEY!', 'BLEARGH!'];
 
 function weightedPick(weights) {
   let total = 0;
@@ -198,8 +200,10 @@ export class Game {
       this.audio.duckMusic(0.15, 0.6);
       this.effects.shake(1.0);
       this.effects.flash();
-      this.dom.popup(this._v, 'YUCK! ' + item.def.points, 'bad', this.camera);
-      this.soup.burst(localForBurst, 0x6b8e23, 18, 1.0); // sickly green
+      const word = GROSS_WORDS[(Math.random() * GROSS_WORDS.length) | 0];
+      this.dom.popup(this._v, `${word} ${item.def.points}`, 'bad', this.camera);
+      this.soup.burst(localForBurst, 0x6b8e23, 26, 1.3); // sickly green spray
+      this.soup.burst(localForBurst, 0x4a2d15, 12, 0.8); // and a bit of… well
       this.soup.eatItem(item, this.soup.spoonLocalPos());
     } else {
       const gained = item.def.points * this.mult;

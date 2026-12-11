@@ -158,35 +158,42 @@ export class AudioEngine {
     notes.forEach((f, i) => this._osc('triangle', f, t + i * 0.07, 0.16, this.sfxBus, 0.3));
   }
 
-  // Revolting gag for poop: descending warble + spluttering noise.
+  // Revolting double retch: wet warble, splutter sweep, guttural thump, wet blup.
   gag() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    // retch tone
+    this._retch(t, 195, 0.42, 0.5);
+    this._retch(t + 0.3, 150, 0.5, 0.45);
+    const n = this._noise(t + 0.04, 0.55, this.sfxBus, 0.4, 'bandpass', 950, 1.6);
+    n.filter.frequency.exponentialRampToValueAtTime(110, t + 0.6);
+    this._osc('sine', 62, t, 0.32, this.sfxBus, 0.4, 28);
+    this._osc('sine', 130, t + 0.66, 0.18, this.sfxBus, 0.42, 42);
+    this._noise(t + 0.66, 0.1, this.sfxBus, 0.22, 'lowpass', 500, 1);
+  }
+
+  _retch(t, f0, dur, peak) {
     const o = this.ctx.createOscillator();
     const g = this.ctx.createGain();
     o.type = 'sawtooth';
-    o.frequency.setValueAtTime(300, t);
-    o.frequency.exponentialRampToValueAtTime(70, t + 0.5);
-    // vibrato
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f0 * 0.34, t + dur);
     const lfo = this.ctx.createOscillator();
     const lfoG = this.ctx.createGain();
-    lfo.frequency.value = 22; lfoG.gain.value = 40;
-    lfo.connect(lfoG); lfoG.connect(o.frequency);
+    lfo.frequency.value = 24;
+    lfoG.gain.value = 46;
+    lfo.connect(lfoG);
+    lfoG.connect(o.frequency);
     const f = this.ctx.createBiquadFilter();
-    f.type = 'lowpass'; f.frequency.setValueAtTime(1200, t);
-    f.frequency.exponentialRampToValueAtTime(300, t + 0.5);
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(1500, t);
+    f.frequency.exponentialRampToValueAtTime(240, t + dur);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.5, t + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.03);
+    g.gain.setValueAtTime(peak, t + dur * 0.55);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(f); f.connect(g); g.connect(this.sfxBus);
-    o.start(t); o.stop(t + 0.6);
-    lfo.start(t); lfo.stop(t + 0.6);
-    // splutter
-    const n = this._noise(t + 0.05, 0.4, this.sfxBus, 0.35, 'bandpass', 500, 0.7);
-    n.filter.frequency.exponentialRampToValueAtTime(180, t + 0.45);
-    // sad trombone-ish fall
-    this._osc('sawtooth', 200, t + 0.15, 0.4, this.sfxBus, 0.25, 60);
+    o.start(t); o.stop(t + dur + 0.05);
+    lfo.start(t); lfo.stop(t + dur + 0.05);
   }
 
   // Combo ding that rises with the streak.

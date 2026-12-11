@@ -15,7 +15,7 @@ export const DEFS = {
   tomato:   { points: 15,  kind: 'veggie', hit: 0.066, lift: -0.005 },
   meat:     { points: 25,  kind: 'meat',   hit: 0.082, lift: 0.002 },
   bone:     { points: 50,  kind: 'meat',   hit: 0.098, lift: 0.004 },
-  poop:     { points: -50, kind: 'poop',   hit: 0.092, lift: 0.000 },
+  poop:     { points: -50, kind: 'poop',   hit: 0.075, lift: -0.048 },
 };
 
 // Relative spawn weights for the vegetable varieties.
@@ -43,7 +43,6 @@ const M = {
   poop: new THREE.MeshPhysicalMaterial({
     color: 0x4a2d15, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.25,
   }),
-  chrome: new THREE.MeshStandardMaterial({ color: 0xe4e8ec, metalness: 0.95, roughness: 0.12 }),
 };
 
 const GEO = {
@@ -64,6 +63,7 @@ const GEO = {
   poopRing2: new THREE.TorusGeometry(0.037, 0.017, 12, 18),
   poopRing3: new THREE.TorusGeometry(0.025, 0.0135, 10, 16),
   poopTip: new THREE.ConeGeometry(0.013, 0.034, 10),
+  poopStain: new THREE.CircleGeometry(0.055, 20),
 };
 
 const hash3 = (x, y, z) => {
@@ -187,14 +187,19 @@ function makePoop() {
     const m = new THREE.Mesh(geo, M.poop);
     m.rotation.x = -Math.PI / 2;
     m.position.set(off, y, -off * 0.6);
-    m.castShadow = true;
     g.add(m);
   }
   const tip = new THREE.Mesh(GEO.poopTip, M.poop);
   tip.position.y = 0.104;
-  tip.castShadow = true;
   g.add(tip);
-  g.scale.setScalar(0.9 + Math.random() * 0.25);
+  // iceberg hint: a faint stain in the broth where the submerged mass sits
+  const stain = new THREE.Mesh(GEO.poopStain, new THREE.MeshBasicMaterial({
+    color: 0x241505, transparent: true, opacity: 0.26, depthWrite: false,
+  }));
+  stain.name = 'stain';
+  stain.rotation.x = -Math.PI / 2;
+  g.add(stain);
+  g.scale.setScalar(0.58 + Math.random() * 0.16);
   return g;
 }
 
@@ -342,26 +347,30 @@ export function buildSoup(scene) {
     rippleIdx = (rippleIdx + 1) % 6;
   }
 
-  // ----- spoon ---------------------------------------------------------------------
+  // ----- spoon (a proper eating spoon, not a ladle) -----------------------------
   const spoon = new THREE.Group();
+  // satin steel: mirror chrome under the pendant spot blooms into a white ball
+  const matSpoon = new THREE.MeshStandardMaterial({
+    color: 0xaeb6bf, metalness: 0.55, roughness: 0.42, side: THREE.DoubleSide,
+  });
   const scoop = new THREE.Mesh(
-    new THREE.SphereGeometry(0.055, 20, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
-    new THREE.MeshStandardMaterial({
-      color: 0xe4e8ec, metalness: 0.95, roughness: 0.12, side: THREE.DoubleSide,
-    })
+    new THREE.SphereGeometry(0.05, 20, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+    matSpoon
   );
+  scoop.scale.set(0.9, 0.52, 1.22); // shallow oval bowl
   scoop.castShadow = true;
-  const scoopRim = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.005, 8, 24), M.chrome);
+  const scoopRim = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.004, 8, 24), matSpoon);
   scoopRim.rotation.x = Math.PI / 2;
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.014, 0.05, 8), M.chrome);
-  neck.position.set(0, 0.035, -0.018);
+  scoopRim.scale.set(0.9, 1.22, 1);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.012, 0.045, 8), matSpoon);
+  neck.position.set(0, 0.028, -0.035);
   neck.rotation.x = 0.35;
-  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.24, 4, 10), M.chrome);
-  handle.position.set(0, 0.16, -0.03);
-  handle.rotation.x = 0.35;
+  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.2, 4, 10), matSpoon);
+  handle.position.set(0, 0.125, -0.028);
+  handle.rotation.x = 0.2;
   handle.castShadow = true;
   spoon.add(scoop, scoopRim, neck, handle);
-  spoon.rotation.x = 0.3;
+  spoon.rotation.x = 0.55;
   spoon.visible = false;
   group.add(spoon);
 
@@ -473,8 +482,13 @@ export function buildSoup(scene) {
 
   function spawn(type) {
     const def = DEFS[type];
-    const mesh = MAKERS[type]();
+    const mesh = MAKERS[type](def);
     mesh.rotation.y = Math.random() * Math.PI * 2;
+    // keep the iceberg stain exactly at broth level regardless of group scale
+    if (type === 'poop') {
+      const stain = mesh.getObjectByName('stain');
+      if (stain) stain.position.y = (0.016 - def.lift) / mesh.scale.y;
+    }
     const angle = Math.random() * Math.PI * 2;
     const radius = 0.06 + Math.sqrt(Math.random()) * (LAYOUT.soupRadius - 0.13);
     mesh.position.set(
@@ -568,11 +582,11 @@ export function buildSoup(scene) {
 
     // spoon follow + dip
     if (spoonVisible) {
-      const dip = dipT >= 0 ? -0.085 * Math.sin(Math.PI * Math.min(dipT / 0.3, 1)) : 0;
+      const dip = dipT >= 0 ? -0.06 * Math.sin(Math.PI * Math.min(dipT / 0.3, 1)) : 0;
       if (dipT >= 0) { dipT += dt; if (dipT > 0.32) dipT = -1; }
       const target = new THREE.Vector3(
         spoonTarget.x,
-        LAYOUT.soupLocalY + 0.12 + dip,
+        LAYOUT.soupLocalY + 0.125 + dip,
         spoonTarget.z + 0.015
       );
       spoon.position.lerp(target, 1 - Math.exp(-16 * dt));
@@ -636,7 +650,7 @@ export function buildSoup(scene) {
       const r = 0.06;
       fly.position.set(
         p.x + Math.cos(flyState.angle) * r,
-        p.y + 0.075 + Math.sin(t * 8) * 0.012,
+        LAYOUT.soupLocalY + 0.035 + Math.sin(t * 8) * 0.012,
         p.z + Math.sin(flyState.angle) * r
       );
       fly.rotation.y = -flyState.angle + Math.PI / 2;

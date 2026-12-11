@@ -56,6 +56,7 @@ const dom = {
   setNausea(v) {
     $('gagFill').style.width = v + '%';
     $('gagWrap').classList.toggle('danger', v > 60);
+    $('sickVignette').style.opacity = String((v / 100) * 0.85);
   },
   popup(worldPos, text, cls, camera) {
     const v = worldPos.clone().project(camera);
@@ -93,6 +94,21 @@ const effects = {
     el.classList.remove('on');
     void el.offsetWidth; // restart the CSS animation
     el.classList.add('on');
+    // vomit splatters across the "visor"
+    const layer = $('splatLayer');
+    for (let i = 0; i < 12; i++) {
+      const s = document.createElement('div');
+      const drip = Math.random() < 0.35;
+      s.className = 'splat' + (drip ? ' drip' : '');
+      const size = 30 + Math.random() * 100;
+      s.style.width = (drip ? size * 0.45 : size) + 'px';
+      s.style.height = (drip ? size * 1.4 : size) + 'px';
+      s.style.left = (4 + Math.random() * 92) + '%';
+      s.style.top = (4 + Math.random() * 92) + '%';
+      s.style.animationDelay = (Math.random() * 0.18) + 's';
+      layer.appendChild(s);
+      setTimeout(() => s.remove(), 1600);
+    }
   },
 };
 
@@ -291,7 +307,7 @@ async function waitForFonts() {
       CAM_TARGET.y + ndc.y * 0.02,
       CAM_TARGET.z
     );
-    camera.rotateZ(Math.sin(t * 27) * 0.022 * shakeAmp); // gag wobble
+    camera.rotateZ(Math.sin(t * 27) * 0.05 * shakeAmp); // gag wobble
   }
 
   // ----- loop ----------------------------------------------------------------------------
