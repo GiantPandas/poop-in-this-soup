@@ -316,6 +316,34 @@ body.playing #scene { cursor: none; }
 }
 .howto b { color: #ffd75e; }
 
+.volRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 20px;
+}
+
+.volRow label {
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: #9fd8c8;
+  font-weight: 600;
+}
+
+.volRow input[type='range'] {
+  width: 220px;
+  accent-color: #ff6fa5;
+  cursor: pointer;
+}
+
+.volRow span {
+  font-size: 13px;
+  color: #ffd75e;
+  min-width: 42px;
+  text-align: left;
+}
+
 #startBtn, #againBtn {
   font-family: 'Bungee', sans-serif;
   font-size: 21px;

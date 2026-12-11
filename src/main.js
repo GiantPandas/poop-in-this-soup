@@ -167,7 +167,9 @@ async function waitForFonts() {
 
   // ----- world ---------------------------------------------------------------
   const diner = buildDiner(scene);
-  const soup = buildSoup(scene);
+  const soup = buildSoup(scene, camera);
+  scene.add(camera); // the spoon is parented to the camera (first-person hand)
+  camera.add(soup.spoon);
 
   // ----- post-processing -------------------------------------------------------
   const composer = new EffectComposer(renderer);
@@ -228,7 +230,7 @@ async function waitForFonts() {
     if (raycaster.ray.intersectPlane(soupPlane, hitPoint)) {
       localPoint.copy(hitPoint);
       soup.group.worldToLocal(localPoint);
-      soup.setSpoonTarget(localPoint.x, localPoint.z, game.state === 'playing');
+      soup.setSpoonTarget(hitPoint, game.state === 'playing');
     }
   }
 
@@ -249,6 +251,20 @@ async function waitForFonts() {
     $('muteBtn').textContent = muted ? '🔇' : '🔊';
   }
   $('muteBtn').addEventListener('click', (e) => { e.currentTarget.blur(); toggleMute(); });
+
+  // volume slider (title menu), persisted between visits
+  const volSlider = $('volSlider');
+  const volVal = $('volVal');
+  const savedVol = Number(localStorage.getItem('poopSoupVol'));
+  if (Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 1) audio.setVolume(savedVol);
+  volSlider.value = String(Math.round(audio.volume * 100));
+  volVal.textContent = volSlider.value + '%';
+  volSlider.addEventListener('input', () => {
+    const v = Number(volSlider.value) / 100;
+    audio.setVolume(v);
+    volVal.textContent = volSlider.value + '%';
+    localStorage.setItem('poopSoupVol', String(v));
+  });
 
   function startGame() {
     audio.init();

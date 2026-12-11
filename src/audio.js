@@ -8,6 +8,7 @@ export class AudioEngine {
     this.musicBus = null;
     this.music = null;
     this.muted = false;
+    this.volume = 0.8;
     this._noiseBuf = null;
   }
 
@@ -17,7 +18,7 @@ export class AudioEngine {
     const AC = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.9;
+    this.master.gain.value = this.muted ? 0 : this.volume;
     this.master.connect(this.ctx.destination);
 
     this.sfxBus = this.ctx.createGain();
@@ -39,8 +40,13 @@ export class AudioEngine {
 
   setMuted(m) {
     this.muted = m;
-    if (this.master) this.master.gain.value = m ? 0 : 0.9;
+    if (this.master) this.master.gain.value = m ? 0 : this.volume;
     if (this.music) this.music.volume = m ? 0 : 0.55;
+  }
+
+  setVolume(v) {
+    this.volume = Math.min(1, Math.max(0, v));
+    if (this.master && !this.muted) this.master.gain.value = this.volume;
   }
 
   // ------------------------------------------------------------------ music

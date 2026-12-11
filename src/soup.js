@@ -294,7 +294,7 @@ void main() {
 `;
 
 // ---------------------------------------------------------------- builder
-export function buildSoup(scene) {
+export function buildSoup(scene, camera) {
   const group = new THREE.Group();
   group.position.set(LAYOUT.tableX, LAYOUT.tableTopY, LAYOUT.tableZ);
   scene.add(group);
@@ -347,42 +347,57 @@ export function buildSoup(scene) {
     rippleIdx = (rippleIdx + 1) % 6;
   }
 
-  // ----- spoon (a proper eating spoon, not a ladle) -----------------------------
+  // ----- spoon: held from the side, hand anchored at the bottom of the view -----
+  // (the spoon group is parented to the camera by main.js so the hand stays
+  //  pinned near the bottom edge while the scoop tracks the aim point)
   const spoon = new THREE.Group();
   // satin steel: mirror chrome under the pendant spot blooms into a white ball
   const matSpoon = new THREE.MeshStandardMaterial({
     color: 0xaeb6bf, metalness: 0.55, roughness: 0.42, side: THREE.DoubleSide,
   });
+  const matSkin = new THREE.MeshStandardMaterial({ color: 0xd9a886, roughness: 0.6 });
+  const matSleeve = new THREE.MeshStandardMaterial({ color: 0x2f8d7d, roughness: 0.6 });
+
   const scoop = new THREE.Mesh(
     new THREE.SphereGeometry(0.05, 20, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
     matSpoon
   );
-  scoop.scale.set(0.9, 0.52, 1.22); // shallow oval bowl
+  scoop.scale.set(1.1, 0.5, 0.95); // shallow oval bowl
   scoop.castShadow = true;
   const scoopRim = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.004, 8, 24), matSpoon);
   scoopRim.rotation.x = Math.PI / 2;
-  scoopRim.scale.set(0.9, 1.22, 1);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.012, 0.045, 8), matSpoon);
-  neck.position.set(0, 0.028, -0.035);
-  neck.rotation.x = 0.35;
-  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.2, 4, 10), matSpoon);
-  handle.position.set(0, 0.125, -0.028);
-  handle.rotation.x = 0.2;
+  scoopRim.scale.set(1.1, 0.95, 1);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.08, 8), matSpoon);
+  neck.position.set(0.026, -0.05, 0);
+  neck.rotation.z = 0.18;
+  const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.45, 4, 10), matSpoon);
+  handle.position.set(0.055, -0.3, 0);
+  handle.rotation.z = 0.18;
   handle.castShadow = true;
-  spoon.add(scoop, scoopRim, neck, handle);
-  spoon.rotation.x = 0.55;
+  // stylized hand gripping the handle; the arm runs off the bottom of the view
+  const fist = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), matSkin);
+  fist.scale.set(1.15, 0.95, 1);
+  fist.position.set(0.1, -0.56, 0);
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, 0.11, 10), matSleeve);
+  cuff.position.set(0.125, -0.66, 0);
+  cuff.rotation.z = 0.18;
+  spoon.add(scoop, scoopRim, neck, handle, fist, cuff);
   spoon.visible = false;
-  group.add(spoon);
 
-  const spoonTarget = new THREE.Vector3(0, LAYOUT.soupLocalY, 0);
+  const HAND_CAM = new THREE.Vector3(0.06, -0.3, -0.5); // hand anchor, camera space
+  spoon.position.copy(HAND_CAM);
+  const UP_CAM = new THREE.Vector3(0, 1, 0);
+  const _aimCam = new THREE.Vector3();
+  const _dir = new THREE.Vector3();
+  const _xb = new THREE.Vector3();
+  const _zb = new THREE.Vector3();
+  const _basis = new THREE.Matrix4();
+  const spoonWorldHit = new THREE.Vector3();
   let spoonVisible = false;
   let dipT = -1;
 
-  function setSpoonTarget(x, z, visible) {
-    const maxR = LAYOUT.soupRadius + 0.05;
-    const d = Math.hypot(x, z);
-    if (d > maxR) { x *= maxR / d; z *= maxR / d; }
-    spoonTarget.set(x, LAYOUT.soupLocalY, z);
+  function setSpoonTarget(worldHit, visible) {
+    spoonWorldHit.copy(worldHit);
     spoonVisible = visible;
     spoon.visible = visible;
   }
@@ -522,11 +537,15 @@ export function buildSoup(scene) {
     return best;
   }
 
-  function eatItem(item, toLocal) {
+  function eatItem(item) {
+    // fly toward wherever the spoon currently is (spoon lives in camera space)
+    const to = new THREE.Vector3();
+    spoon.getWorldPosition(to);
+    group.worldToLocal(to);
     item.eating = {
       t0: soupUniforms.uTime.value,
       from: item.mesh.position.clone(),
-      to: toLocal.clone(),
+      to,
     };
     if (flyState.target === item) flyState.target = null;
   }
@@ -580,16 +599,19 @@ export function buildSoup(scene) {
       }
     }
 
-    // spoon follow + dip
+    // spoon: follow the aim in camera space, handle pointing at the hand anchor
     if (spoonVisible) {
-      const dip = dipT >= 0 ? -0.06 * Math.sin(Math.PI * Math.min(dipT / 0.3, 1)) : 0;
+      _aimCam.copy(spoonWorldHit);
+      camera.worldToLocal(_aimCam);
+      const dip = dipT >= 0 ? -0.05 * Math.sin(Math.PI * Math.min(dipT / 0.3, 1)) : 0;
       if (dipT >= 0) { dipT += dt; if (dipT > 0.32) dipT = -1; }
-      const target = new THREE.Vector3(
-        spoonTarget.x,
-        LAYOUT.soupLocalY + 0.125 + dip,
-        spoonTarget.z + 0.015
-      );
-      spoon.position.lerp(target, 1 - Math.exp(-16 * dt));
+      _aimCam.y += 0.03 + dip;
+      spoon.position.lerp(_aimCam, 1 - Math.exp(-16 * dt));
+      _dir.subVectors(_aimCam, HAND_CAM).normalize();
+      _xb.crossVectors(_dir, UP_CAM).normalize();
+      _zb.crossVectors(_xb, _dir);
+      _basis.makeBasis(_xb, _dir, _zb);
+      spoon.quaternion.setFromRotationMatrix(_basis);
     }
 
     // steam
@@ -665,6 +687,7 @@ export function buildSoup(scene) {
   return {
     group,
     items,
+    spoon,
     soupWorldY: LAYOUT.tableTopY + LAYOUT.soupLocalY,
     surfaceLocalY: LAYOUT.soupLocalY,
     update,
@@ -677,6 +700,5 @@ export function buildSoup(scene) {
     scoopDip,
     burst,
     countKind,
-    spoonLocalPos: () => spoon.position,
   };
 }

@@ -86,7 +86,7 @@ export class Game {
   end(reason) {
     if (this.state !== 'playing') return;
     this.state = 'over';
-    this.soup.setSpoonTarget(0, 0, false);
+    this.soup.setSpoonTarget(new THREE.Vector3(), false);
     const isBest = this.score > this.best;
     if (isBest) {
       this.best = this.score;
@@ -204,7 +204,7 @@ export class Game {
       this.dom.popup(this._v, `${word} ${item.def.points}`, 'bad', this.camera);
       this.soup.burst(localForBurst, 0x6b8e23, 26, 1.3); // sickly green spray
       this.soup.burst(localForBurst, 0x4a2d15, 12, 0.8); // and a bit of… well
-      this.soup.eatItem(item, this.soup.spoonLocalPos());
+      this.soup.eatItem(item);
     } else {
       const gained = item.def.points * this.mult;
       this.score += gained;
@@ -225,7 +225,7 @@ export class Game {
         this.soup.burst(localForBurst, 0x8fce5a, 12, 0.7);
       }
       if (this.combo % 4 === 0) this.audio.combo(this.mult);
-      this.soup.eatItem(item, this.soup.spoonLocalPos());
+      this.soup.eatItem(item);
       this.respawnQueue.push({ t: 0.5 + Math.random() * 0.9 });
     }
     this.syncHud();
